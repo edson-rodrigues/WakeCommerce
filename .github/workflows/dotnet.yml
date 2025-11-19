@@ -1,0 +1,39 @@
+name: .NET CI
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+with:
+        dotnet-version: 8.0.x
+    
+    - name: Restore dependencies
+      run: dotnet restore WakeCommerce.sln
+    
+    - name: Build
+      run: dotnet build WakeCommerce.sln --no-restore --configuration Release
+  
+    - name: Run Unit Tests
+   run: dotnet test WakeCommerce.Tests.Unit/WakeCommerce.Tests.Unit.csproj --no-build --configuration Release --verbosity normal --logger "trx;LogFileName=unit-tests.trx"
+    
+    - name: Run Integration Tests
+      run: dotnet test WakeCommerce.Tests.Integration/WakeCommerce.Tests.Integration.csproj --no-build --configuration Release --verbosity normal --logger "trx;LogFileName=integration-tests.trx"
+    
+    - name: Publish Test Results
+      uses: dorny/test-reporter@v1
+      if: always()
+      with:
+        name: Test Results
+        path: '**/*.trx'
+   reporter: dotnet-trx
